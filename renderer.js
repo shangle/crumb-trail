@@ -934,6 +934,8 @@
 
     ctx.translate(a.x, a.y);
     ctx.rotate(ang);
+    const bob = Math.sin(a.gait * 2) * 0.42;
+    ctx.translate(0, bob);
 
     if (a.rush > 0) {
       ctx.strokeStyle = 'rgba(217, 119, 6, 0.42)';
@@ -974,8 +976,9 @@
       ctx.fillStyle = a.crumbColor || '#fb7185';
       ctx.strokeStyle = 'rgba(40, 26, 16, 0.45)';
       ctx.lineWidth = 0.7;
+      const cwob = Math.sin(a.gait * 1.4) * 0.5;
       ctx.beginPath();
-      ctx.moveTo(7.2, -2.9); ctx.lineTo(10.5, -1.0); ctx.lineTo(9.5, 2.6); ctx.lineTo(6.5, 1.8);
+      ctx.moveTo(7.2, -2.9 + cwob); ctx.lineTo(10.5, -1.0 + cwob); ctx.lineTo(9.5, 2.6 + cwob); ctx.lineTo(6.5, 1.8 + cwob);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
     }
@@ -1005,6 +1008,10 @@
     const dustMotes = uiOverlay && uiOverlay.dustMotes;
     const hoverHandle = uiOverlay && uiOverlay.hoverHandle;
     const dragGuide = uiOverlay && uiOverlay.dragGuide;
+    const hoverPos = uiOverlay && uiOverlay.hoverPos;
+    const curToolCode = uiOverlay && uiOverlay.curToolCode;
+    const canPlaceCurTool = Boolean(uiOverlay && uiOverlay.canPlaceCurTool);
+    const confetti = uiOverlay && uiOverlay.confetti;
 
     // 1. Subtle warm food-pheromone scent wash on concrete
     if (st && mode === 'run') {
@@ -1093,10 +1100,33 @@
     for (const n of level.nests) drawAnthill(ctx, n, st ? st.crumbsDelivered : 0, level.multiQuota ? 0 : totalFoodQuota, st ? st.nestPulse : 0);
     level.foods.forEach((f, idx) => drawFoodIllustration(ctx, f, st ? st.foodCounts[idx] : 0));
 
-    // 6. Ground Ants & Pillbugs (or Idle Scout Ants around Anthills in Build Mode!)
+    // 6. Ground Ants, Antennation Sparkles & Pillbugs (or Idle Scout Ants around Anthills in Build Mode!)
     if (mode === 'run' && st) {
       for (const bug of st.bugs) drawPillbug(ctx, bug, tick);
       for (const a of st.ants) if (a.onBridge < 0) drawArticulatedAnt(ctx, a);
+
+      // Antennation (*tap* recruitment sparkle when returning carrier passes outbound nestmate!)
+      ctx.save();
+      let taps = 0;
+      for (let i = 0; i < st.ants.length && taps < 5; i += 2) {
+        const a = st.ants[i];
+        if (a.carrying < 0) continue;
+        for (let j = 1; j < st.ants.length; j += 3) {
+          const b = st.ants[j];
+          if (b.carrying >= 0) continue;
+          if (Math.hypot(a.x - b.x, a.y - b.y) < 15) {
+            const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
+            const sg = ctx.createRadialGradient(mx, my, 0.5, mx, my, 6.5);
+            sg.addColorStop(0, 'rgba(255, 251, 224, 0.92)');
+            sg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.arc(mx, my, 6.5, 0, Math.PI * 2); ctx.fill();
+            taps++;
+            break;
+          }
+        }
+      }
+      ctx.restore();
     } else {
       for (const bug of level.bugs) drawPillbug(ctx, bug, tick);
       for (const n of level.nests) {
@@ -1181,9 +1211,91 @@
     for (const [lx, ly, rx, ry] of [[W - 55 + sway, 48, 52, 24], [W - 22 - sway, 82, 42, 20], [38 + sway, H - 52, 46, 20]]) {
       ctx.beginPath(); ctx.ellipse(lx, ly, rx, ry, -0.35, 0, Math.PI * 2); ctx.fill();
     }
+    // 14 lazy sunlit afternoon pollen motes drifting over the concrete
+    for (let i = 0; i < 14; i++) {
+      const px = ((i * 97 + idleTick * (0.14 + (i % 3) * 0.05)) % (W - 40)) + 20;
+      const py = ((i * 53 + Math.sin(idleTick * 0.02 + i) * 18) % (H - 90)) + 45;
+      const pa = 0.25 + 0.22 * Math.sin(idleTick * 0.04 + i * 1.7);
+      ctx.fillStyle = `rgba(255, 247, 205, ${pa})`;
+      ctx.beginPath(); ctx.arc(px, py, 1.4 + (i % 2) * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
 
-    // 10. Max-Reach Drag Circle, Active Tool Preview, Hover Handle & Dust Motes
+    // 9b. Diegetic Build-Mode Landmarks & Gentle Casual Onboarding Ghosts (hide automatically during Run Mode!)
+    if (mode === 'build') {
+      ctx.save();
+      ctx.font = '700 13px "Patrick Hand", cursive, sans-serif';
+      ctx.fillStyle = 'rgba(60, 44, 30, 0.58)';
+      ctx.textAlign = 'center';
+      if (level.nests[0]) ctx.fillText('Anthill', level.nests[0].x, level.nests[0].y - 29);
+      if (level.cracks[0]) {
+        const cr = level.cracks[0];
+        ctx.fillText('Crack — use Bridge', cr.x + cr.w / 2, Math.max(54, cr.y + 18));
+      }
+      if (level.gums[0]) ctx.fillText('Sticky Gum', level.gums[0].x, level.gums[0].y - level.gums[0].r - 8);
+      if (level.chalkGoal) ctx.fillText('Roll Here', level.chalkGoal.x, level.chalkGoal.y + level.chalkGoal.r + 16);
+
+      if (parts.length === 0) {
+        const pulseA = 0.42 + 0.24 * Math.sin(idleTick * 0.07);
+        ctx.globalAlpha = pulseA;
+        if (level.num === 1) {
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 7]);
+          ctx.beginPath();
+          ctx.moveTo(215, 225);
+          ctx.quadraticCurveTo(435, 58, 635, 215);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#1e3a8a';
+          ctx.font = '700 15px "Patrick Hand", cursive, sans-serif';
+          ctx.fillText('Draw chalk around the puddle', 435, 86);
+        } else if (level.num === 2) {
+          ctx.strokeStyle = '#9a6b37';
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.setLineDash([6, 8]);
+          ctx.beginPath(); ctx.moveTo(375, 255); ctx.lineTo(515, 255); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#78350f';
+          ctx.font = '700 15px "Patrick Hand", cursive, sans-serif';
+          ctx.fillText('Drag a Bridge across!', 445, 232);
+        } else if (level.num === 3 && level.berries[0]) {
+          const b = level.berries[0];
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2.8;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath(); ctx.moveTo(165, 260); ctx.lineTo(b.x - b.r - 12, b.y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#92400e';
+          ctx.font = '700 15px "Patrick Hand", cursive, sans-serif';
+          ctx.fillText('Rally ants behind the berry to roll!', 245, 208);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 10. Max-Reach Drag Circle, Cursor Ghost Preview, Active Tool Preview, Hover Handle, Dust & Confetti
+    if (mode === 'build' && !dragGuide && !previewLine && !hoverHandle && hoverPos && canPlaceCurTool && (curToolCode === 'H' || curToolCode === 'M')) {
+      const [hx, hy] = hoverPos;
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      if (curToolCode === 'H') {
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.20)';
+        ctx.beginPath(); ctx.arc(hx, hy, 42, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.arc(hx, hy, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.arc(hx, hy, 10, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     if (dragGuide) {
       ctx.save();
       ctx.strokeStyle = 'rgba(44, 34, 27, 0.30)';
@@ -1208,6 +1320,17 @@
       for (const m of dustMotes) {
         ctx.fillStyle = `rgba(${m.rgb}, ${m.a})`;
         ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (confetti && confetti.length) {
+      for (const c of confetti) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, c.a);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.sz, -c.sz * 0.45, c.sz * 2, c.sz * 0.9);
+        ctx.restore();
       }
     }
   }

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crumb Trail — A Sidewalk Ant Puzzle</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eae0cc'/%3E%3Cg stroke='%23211610' stroke-width='1.5' fill='none' stroke-linecap='round'%3E%3Cpath d='M12 14L8 9M16 14L15 8M20 14L24 9M12 18L8 23M16 18L15 24M20 18L24 23M22 15L26 12M22 17L26 20'/%3E%3C/g%3E%3Cellipse cx='10' cy='16' rx='4.2' ry='3.2' fill='%23261a14'/%3E%3Cellipse cx='15.5' cy='16' rx='2.6' ry='1.9' fill='%233d281d'/%3E%3Cellipse cx='20.5' cy='16' rx='2.8' ry='2.3' fill='%23211610'/%3E%3Ccircle cx='25.5' cy='16' r='3.5' fill='%23fb7185' stroke='%239f1239' stroke-width='1'/%3E%3Ccircle cx='25.5' cy='16' r='1.1' fill='%23eae0cc'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Patrick+Hand&display=swap" rel="stylesheet" />
@@ -53,7 +54,9 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { display: flex; align-items: baseline; gap: 9px; }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-mark { flex-shrink: 0; display: block; }
+    .brand-text { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
     .brand h1 {
       margin: 0;
       font-family: 'Patrick Hand', cursive, sans-serif;
@@ -63,11 +66,10 @@
       line-height: 1;
     }
     .brand span {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       font-weight: 800;
       color: var(--ink-soft);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
     }
 
     .level-strip { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
@@ -255,8 +257,15 @@
       font-size: 0.78rem;
       cursor: pointer;
       white-space: nowrap;
+      transition: transform 0.08s, box-shadow 0.15s, opacity 0.15s;
     }
     .action-btn.green { background: #15803d; border-color: #166534; color: #fff; }
+    .action-btn.needs-parts { opacity: 0.78; }
+    @keyframes playPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(21, 128, 61, 0); }
+    }
+    .action-btn.ready-pulse { animation: playPulse 1.8s ease-in-out infinite; }
 
     /* Single-Row Compact Wooden Pocket Tray */
     .pocket-tray {
@@ -324,9 +333,49 @@
     .notebook-panel {
       background: var(--paper);
       border: 2px solid #cbbba0;
+      border-left: 5px solid #c2785c;
       border-radius: 12px;
       padding: 10px 11px;
       box-shadow: 0 4px 12px rgba(55, 38, 20, 0.06);
+    }
+    .field-note-card {
+      margin-top: 9px;
+      background: repeating-linear-gradient(180deg, #fffdf7 0px, #fffdf7 19px, #efe6d5 20px);
+      border: 1.5px solid #d5c5ab;
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+    .fn-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .fn-title {
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 1.05rem;
+      color: #291d14;
+      font-weight: 700;
+    }
+    .mood-pill {
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: #efe3cd;
+      color: #5c4328;
+      border: 1px solid #d5c09e;
+      white-space: nowrap;
+    }
+    .mood-pill.active { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .mood-pill.rush { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .fn-body {
+      margin: 0;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      color: #4a3b2c;
+      font-weight: 700;
     }
     .notebook-panel h2 {
       margin: 0 0 4px;
@@ -413,8 +462,20 @@
   <header class="top-notebook">
     <div class="top-inner">
       <div class="brand">
-        <h1>CRUMB TRAIL</h1>
-        <span>Sidewalk Ant Puzzle</span>
+        <svg class="brand-mark" width="28" height="22" viewBox="0 0 32 24" fill="none" aria-hidden="true">
+          <g stroke="#211610" stroke-width="1.4" stroke-linecap="round">
+            <path d="M10 10L6 5M14.5 10L14 4M19 10L23 5M10 14L6 19M14.5 14L14 20M19 14L23 19M21.5 11L25.5 8.5M21.5 13L25.5 15.5"/>
+          </g>
+          <ellipse cx="8" cy="12" rx="4" ry="3" fill="#261a14"/>
+          <ellipse cx="14" cy="12" rx="2.5" ry="1.7" fill="#4b2f21"/>
+          <ellipse cx="19" cy="12" rx="2.7" ry="2.1" fill="#211610"/>
+          <circle cx="25.5" cy="12" r="4" fill="#f47296" stroke="#9f1239" stroke-width="1.1"/>
+          <circle cx="25.5" cy="12" r="1.3" fill="#fbf6ec"/>
+        </svg>
+        <div class="brand-text">
+          <h1>CRUMB TRAIL</h1>
+          <span><i>Tetramorium immigrans</i> · Sidewalk Ant Puzzle</span>
+        </div>
       </div>
       <nav class="level-strip" id="level-strip" aria-label="10 Sidewalk Levels"></nav>
     </div>
@@ -490,6 +551,14 @@
           <div style="display:flex; gap:5px;">
             <button class="action-btn green" id="btn-post-score" style="flex:1; padding:5px 8px;">Sign Record Book</button>
           </div>
+        </div>
+
+        <div class="field-note-card">
+          <div class="fn-head">
+            <span class="fn-title">Field Note</span>
+            <span class="mood-pill" id="colony-mood">Resting in Burrow</span>
+          </div>
+          <p class="fn-body" id="field-note-text"></p>
         </div>
 
         <details class="trail-drawer">

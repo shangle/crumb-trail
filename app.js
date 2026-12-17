@@ -23,6 +23,8 @@
   const telemetryScript = document.getElementById('ai-telemetry');
   const pauseBtn = document.getElementById('btn-pause');
   const playEditBtn = document.getElementById('btn-play-edit');
+  const colonyMoodEl = document.getElementById('colony-mood');
+  const fieldNoteEl = document.getElementById('field-note-text');
 
   function setupDpi() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -53,7 +55,9 @@
   let dragAction = null;
   let previewLine = null;
   let hoverHandle = null;
+  let hoverPos = null;
   let dustMotes = [];
+  let confetti = [];
   let aiTimer = null;
   let lastEval = null;
   let wonCurrentRun = false;
@@ -92,6 +96,27 @@
         r: 1.5 + Math.random() * 2.4,
         a: 0.85,
         rgb
+      });
+    }
+  }
+
+  function spawnConfetti(lv) {
+    const origins = [...lv.nests];
+    if (lv.chalkGoal) origins.push(lv.chalkGoal);
+    const cols = ['#5b9bd5', '#e57399', '#f59e0b', '#10b981', '#fde047'];
+    for (let i = 0; i < 34; i++) {
+      const org = origins[i % origins.length];
+      const ang = (i / 34) * Math.PI * 2 + Math.random() * 0.4;
+      const spd = 1.6 + Math.random() * 3.2;
+      confetti.push({
+        x: org.x, y: org.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.8,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        sz: 3.5 + Math.random() * 3.2,
+        color: cols[i % cols.length],
+        a: 1
       });
     }
   }
@@ -150,13 +175,15 @@
   function updateModeButtons() {
     if (mode === 'run') {
       playEditBtn.textContent = '■ Edit [Space]';
-      playEditBtn.classList.remove('green');
+      playEditBtn.classList.remove('green', 'ready-pulse', 'needs-parts');
       pauseBtn.disabled = false;
       pauseBtn.textContent = isPaused ? 'Resume [P]' : 'Pause [P]';
       pauseBtn.classList.toggle('paused-active', isPaused);
     } else {
       playEditBtn.textContent = '▶ Play [Space]';
       playEditBtn.classList.add('green');
+      playEditBtn.classList.toggle('ready-pulse', parts.length > 0);
+      playEditBtn.classList.toggle('needs-parts', parts.length === 0);
       pauseBtn.disabled = true;
       pauseBtn.textContent = 'Pause [P]';
       pauseBtn.classList.remove('paused-active');
@@ -173,6 +200,7 @@
     const lv = curLevel();
     mode = 'build';
     isPaused = false;
+    confetti = [];
     simState = E.initState(lv, parts);
     wonCurrentRun = false;
     victoryCard.classList.remove('visible');
@@ -191,6 +219,7 @@
     }
     mode = 'run';
     isPaused = false;
+    confetti = [];
     simState = E.initState(lv, parts);
     wonCurrentRun = false;
     victoryCard.classList.remove('visible');
@@ -212,6 +241,7 @@
     wonCurrentRun = true;
     A.playWinFanfare();
     const lv = curLevel();
+    spawnConfetti(lv);
     const usedCnt = parts.length;
 
     // Award stars ONLY when the colony actually completes the objective!
@@ -270,6 +300,8 @@
     document.getElementById('lvl-objective').textContent = lv.objective;
     document.getElementById('par-target').textContent =
       `★★★ Par: ≤${lv.parParts} items, ≤${lv.parTicks}t`;
+    if (fieldNoteEl) fieldNoteEl.textContent = lv.fieldNote || '';
+    updateModeButtons();
 
     if (!(lv.supply[curToolCode] > 0)) {
       const firstAvail = E.TOOLS.find(t => (lv.supply[t.code] || 0) > 0);
@@ -399,8 +431,14 @@
     canvas.setPointerCapture(e.pointerId);
   });
 
+  canvas.addEventListener('pointerleave', () => {
+    hoverPos = null;
+    if (!dragAction) hoverHandle = null;
+  });
+
   canvas.addEventListener('pointermove', e => {
     const [x, y] = getCoords(e);
+    hoverPos = [x, y];
     if (!dragAction) {
       hoverHandle = findHandleAt(x, y);
       canvas.style.cursor = hoverHandle ? 'grab' : 'crosshair';
@@ -787,6 +825,29 @@
       m.a -= 0.032;
       if (m.a <= 0) dustMotes.splice(i, 1);
     }
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += c.vx; c.y += c.vy;
+      c.vy += 0.09;
+      c.vx *= 0.985;
+      c.rot += c.vrot;
+      c.a -= 0.011;
+      if (c.a <= 0) confetti.splice(i, 1);
+    }
+
+    // Update Live Colony Mood Pill in Field Note Card
+    if (colonyMoodEl && simState) {
+      let mood = 'Resting in Burrow', cls = 'mood-pill';
+      if (mode === 'run') {
+        if (simState.solved) { mood = 'Colony Fed!'; cls = 'mood-pill active'; }
+        else if (simState.berries.some(b => b.pushers >= 2)) { mood = 'Team Heave!'; cls = 'mood-pill rush'; }
+        else if (simState.crumbsDelivered > 0) { mood = 'Scent Highway!'; cls = 'mood-pill active'; }
+        else if (simState.ants.some(a => a.rush > 0)) { mood = 'Sugar Rush!'; cls = 'mood-pill rush'; }
+        else { mood = 'Scouting Concrete'; }
+      }
+      colonyMoodEl.textContent = mood;
+      colonyMoodEl.className = cls;
+    }
 
     // Build max-reach drag guide circle when drawing or adjusting Chalk / Bridge
     let dragGuide = null;
@@ -800,7 +861,13 @@
       }
     }
 
-    R.render(ctx, E.W, E.H, lv, simState, parts, { previewLine, dustMotes, hoverHandle, dragGuide, mode, idleTick });
+    const usedCounts = countUsedByType(parts);
+    const canPlaceCurTool = (usedCounts[curToolCode] || 0) < (lv.supply[curToolCode] || 0);
+
+    R.render(ctx, E.W, E.H, lv, simState, parts, {
+      previewLine, dustMotes, hoverHandle, dragGuide, mode, idleTick,
+      hoverPos, curToolCode, canPlaceCurTool, confetti
+    });
     requestAnimationFrame(loop);
   }
 
