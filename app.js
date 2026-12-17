@@ -701,7 +701,7 @@
     if (simState && !aiTimer) {
       const steps = (simState.solved || isPaused) ? 0 : simSpeed;
       for (let s = 0; s < steps; s++) {
-        if (!simState.solved && simState.tick < lv.maxTicks) {
+        if (!simState.solved) {
           E.step(simState, lv);
           for (const ev of simState.events) {
             if (ev === 'crumb') A.playCrumbPluck();
@@ -712,10 +712,6 @@
             triggerVictory(simState);
             break;
           }
-        } else if (!simState.solved && simState.tick >= lv.maxTicks) {
-          simState = E.initState(lv, parts);
-          showToast('Colony Shift Reset — Trying Trail Again!');
-          break;
         }
       }
       if (isPaused && !simState.solved) {

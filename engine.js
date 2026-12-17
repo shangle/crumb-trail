@@ -97,7 +97,7 @@
       title: 'Afternoon Sprinkle',
       objective: 'Bring 12 frosted donut crumbs home around the garden-hose puddle.',
       supply: { C: 5, H: 3, M: 0, T: 0 },
-      parParts: 3, parTicks: 540, maxTicks: 720,
+      parParts: 3, parTicks: 540, maxTicks: 2400,
       nests: [{ x: 140, y: 260 }],
       foods: [{ x: 705, y: 260, r: 36, kind: 'donut', quota: 12 }],
       puddles: [{ x: 365, y: 125, w: 140, h: 270 }],
@@ -108,7 +108,7 @@
       title: 'The Expansion Crack',
       objective: 'Lay a Popsicle Stick bridge across the sidewalk chasm to harvest 14 waffle crumbs.',
       supply: { C: 4, H: 3, M: 0, T: 2 },
-      parParts: 3, parTicks: 560, maxTicks: 740,
+      parParts: 3, parTicks: 560, maxTicks: 2400,
       nests: [{ x: 145, y: 260 }],
       foods: [{ x: 705, y: 255, r: 36, kind: 'waffle', quota: 14 }],
       puddles: [],
@@ -120,7 +120,7 @@
       title: 'Blueberry Bowling',
       objective: 'Rally a sugar-rushed team of ants to roll the giant Blueberry into the Chalk Ring!',
       supply: { C: 5, H: 3, M: 0, T: 1 },
-      parParts: 3, parTicks: 430, maxTicks: 720,
+      parParts: 3, parTicks: 430, maxTicks: 2400,
       nests: [{ x: 110, y: 260 }],
       foods: [],
       puddles: [], cracks: [],
@@ -134,7 +134,7 @@
       title: 'Sticky Bubblegum',
       objective: 'Use Peppermint Leaves to part your ant trail cleanly past sticky chewing gum (14 ice-cream drops).',
       supply: { C: 4, H: 3, M: 3, T: 0 },
-      parParts: 3, parTicks: 500, maxTicks: 740,
+      parParts: 3, parTicks: 500, maxTicks: 2400,
       nests: [{ x: 115, y: 260 }],
       foods: [{ x: 750, y: 260, r: 36, kind: 'icecream', quota: 14 }],
       puddles: [
@@ -150,7 +150,7 @@
       title: 'Roly-Poly Crossing',
       objective: 'Bridge OVER the patrolling Pillbugs—or weave around them—to bring home 14 watermelon bites.',
       supply: { C: 5, H: 3, M: 2, T: 2 },
-      parParts: 3, parTicks: 510, maxTicks: 760,
+      parParts: 3, parTicks: 510, maxTicks: 2400,
       nests: [{ x: 115, y: 260 }],
       foods: [{ x: 750, y: 260, r: 38, kind: 'watermelon', quota: 14 }],
       puddles: [], cracks: [],
@@ -167,7 +167,7 @@
       title: 'Picnic Sampler',
       objective: 'Split your foraging highway to collect at least 5 crumbs from EACH of the 3 picnic snacks!',
       supply: { C: 6, H: 4, M: 3, T: 1 },
-      parParts: 4, parTicks: 540, maxTicks: 780,
+      parParts: 4, parTicks: 540, maxTicks: 2400,
       nests: [{ x: 115, y: 260 }],
       foods: [
         { x: 545, y: 105, r: 32, kind: 'pretzel', quota: 5 },
@@ -183,7 +183,7 @@
       title: 'Sunbeam Drift',
       objective: 'Steer clear of the drifting magnifying-glass glare and bridge the crack for 14 lollipop shards.',
       supply: { C: 5, H: 3, M: 2, T: 2 },
-      parParts: 3, parTicks: 530, maxTicks: 780,
+      parParts: 3, parTicks: 530, maxTicks: 2400,
       nests: [{ x: 112, y: 260 }],
       foods: [{ x: 755, y: 260, r: 36, kind: 'lollipop', quota: 14 }],
       puddles: [],
@@ -196,7 +196,7 @@
       title: 'Twin-Berry Pocket',
       objective: 'Roll BOTH the Tart Cherry and Concord Grape across the sidewalk crack into the Chalk Ring!',
       supply: { C: 6, H: 4, M: 2, T: 2 },
-      parParts: 5, parTicks: 640, maxTicks: 880,
+      parParts: 5, parTicks: 640, maxTicks: 2800,
       nests: [{ x: 120, y: 260 }],
       foods: [],
       puddles: [],
@@ -213,7 +213,7 @@
       title: 'Two-Colony Potluck',
       objective: 'Unite both sister anthills between rhythmic lawn-sprinkler splashes to gather 18 cupcake crumbs!',
       supply: { C: 6, H: 4, M: 2, T: 2 },
-      parParts: 3, parTicks: 500, maxTicks: 780,
+      parParts: 3, parTicks: 500, maxTicks: 2800,
       nests: [{ x: 118, y: 135 }, { x: 118, y: 385 }],
       foods: [{ x: 750, y: 260, r: 40, kind: 'cupcake', quota: 18 }],
       puddles: [{ x: 350, y: 215, w: 125, h: 90 }],
@@ -225,7 +225,7 @@
       title: 'Grand Sidewalk Feast',
       objective: 'Bridge the corner crack for 10 Tart crumbs AND roll the Golden Jellybean into the Chalk Crown!',
       supply: { C: 7, H: 4, M: 3, T: 3 },
-      parParts: 5, parTicks: 680, maxTicks: 900,
+      parParts: 5, parTicks: 680, maxTicks: 2800,
       nests: [{ x: 120, y: 260 }],
       foods: [{ x: 745, y: 130, r: 35, kind: 'tart', quota: 10 }],
       puddles: [],
@@ -846,10 +846,10 @@
       : st.crumbsDelivered >= level.foods[0].quota);
     const berriesDone = st.berries.length === 0 || st.berries.every(b => b.parked);
 
-    if (foodsDone && berriesDone) {
+    const totalParts = st.chalks.length + st.honeys.length + st.mints.length + st.bridges.length;
+    if (totalParts > 0 && foodsDone && berriesDone) {
       st.solved = true;
       st.closestDist = 0;
-      const totalParts = st.chalks.length + st.honeys.length + st.mints.length + st.bridges.length;
       st.stars = (totalParts <= level.parParts && st.tick <= level.parTicks) ? 3
         : (totalParts <= level.parParts + 1 ? 2 : 1);
       st.events.push('win');
@@ -859,7 +859,7 @@
   // =========================================================================
   // Headless Deterministic Runner & Evolutionary AI URL Solver
   // =========================================================================
-  function simulate(levelNumOrIdx, solOrParts, isOneBased = false) {
+  function simulate(levelNumOrIdx, solOrParts, isOneBased = false, maxTicksOverride = 0) {
     const idx = clamp(isOneBased ? Number(levelNumOrIdx) - 1 : Number(levelNumOrIdx) || 0, 0, LEVELS.length - 1);
     const level = LEVELS[idx];
     const parts = typeof solOrParts === 'string' ? parseSol(solOrParts, level) : (solOrParts || []);
@@ -870,7 +870,8 @@
       ...st.mints.map(m => ({ type: 'M', x: m.x, y: m.y })),
       ...st.bridges.map(b => ({ type: 'T', ...b }))
     ];
-    while (st.tick < level.maxTicks && !st.solved) {
+    const tickLimit = maxTicksOverride > 0 ? maxTicksOverride : level.maxTicks;
+    while (st.tick < tickLimit && !st.solved) {
       step(st, level);
     }
     return {
@@ -960,6 +961,7 @@
 
   function aiSolveStepGen(levelIdx, pop, rng) {
     const level = LEVELS[clamp(Number(levelIdx) || 0, 0, LEVELS.length - 1)];
+    const searchMaxTicks = Math.min(level.maxTicks, 1000);
     if (!pop || !pop.length) {
       pop = [];
       for (let i = 0; i < 18; i++) {
@@ -969,7 +971,7 @@
           const np = randomAllowedPart(level, pts, rng);
           if (np) pts.push(np);
         }
-        pop.push({ pts, res: simulate(levelIdx, pts) });
+        pop.push({ pts, res: simulate(levelIdx, pts, false, searchMaxTicks) });
       }
     } else {
       const kids = [];
@@ -977,7 +979,7 @@
         const parent = pop[i % Math.min(4, pop.length)];
         for (let c = 0; c < 2; c++) {
           const pts = mutateParts(level, parent.pts, rng, c === 0 ? 26 : 75);
-          kids.push({ pts, res: simulate(levelIdx, pts) });
+          kids.push({ pts, res: simulate(levelIdx, pts, false, searchMaxTicks) });
         }
       }
       for (let i = 0; i < 3; i++) {
@@ -987,7 +989,7 @@
           const np = randomAllowedPart(level, pts, rng);
           if (np) pts.push(np);
         }
-        kids.push({ pts, res: simulate(levelIdx, pts) });
+        kids.push({ pts, res: simulate(levelIdx, pts, false, searchMaxTicks) });
       }
       pop = pop.concat(kids);
     }
