@@ -420,13 +420,20 @@
     const rng = seeded(((x1 * 31 + y1 * 17 + x2 * 13 + y2 * 7) | 0) + 999);
 
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 7.5;
+    ctx.globalAlpha = alpha * 0.42;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
 
     // Soft crumbly pastel core (broken up so concrete shows through!)
     const steps = Math.min(130, Math.ceil(len / 1.9));
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const taper = Math.sin(Math.PI * Math.min(1, t * 5)) * Math.sin(Math.PI * Math.min(1, (1 - t) * 5));
+      const taper = Math.sin(Math.PI * 0.5 * Math.min(1, t * 5)) * Math.sin(Math.PI * 0.5 * Math.min(1, (1 - t) * 5));
       const env = Math.max(0.22, Math.min(1, taper * 1.15));
       const bx = x1 + dx * t, by = y1 + dy * t;
       const puffs = 3;
@@ -434,9 +441,9 @@
         const off = (rng() - 0.5) * 9.5 * env;
         const px = bx + nx * off + (rng() - 0.5) * 2;
         const py = by + ny * off + (rng() - 0.5) * 2;
-        const sz = (1.1 + rng() * 2.5) * env;
+        const sz = (1.2 + rng() * 2.4) * env;
         ctx.fillStyle = p === 0 ? color : (rng() < 0.45 ? '#f8fafc' : color);
-        ctx.globalAlpha = alpha * (0.28 + rng() * 0.42) * env;
+        ctx.globalAlpha = alpha * (0.45 + rng() * 0.45) * env;
         ctx.beginPath(); ctx.arc(px, py, sz, 0, Math.PI * 2); ctx.fill();
       }
     }
