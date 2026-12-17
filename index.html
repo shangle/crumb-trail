@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crumb Trail — A Sidewalk Ant Puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #fbf6ec;
+      --paper-dark: #efe5d1;
+      --wood: #e5c49a;
+      --wood-border: #a87b46;
+      --ink: #2c221b;
+      --ink-soft: #6b5a4c;
+      --chalk-blue: #3b82f6;
+      --honey: #d97706;
+      --mint: #059669;
+      --coral: #e11d48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Nunito', Georgia, sans-serif;
+      color: var(--ink);
+      background-color: #e6dcc8;
+      background-image:
+        radial-gradient(rgba(120, 96, 68, 0.08) 1px, transparent 0),
+        linear-gradient(180deg, #f3ecdd 0%, #e1d5be 100%);
+      background-size: 18px 18px, 100% 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Compact Field Notebook Top Strip */
+    .top-notebook {
+      width: 100%;
+      background: var(--paper);
+      border-bottom: 2px solid #cbbba0;
+      box-shadow: 0 2px 8px rgba(55, 38, 20, 0.07);
+      padding: 5px 16px;
+    }
+    .top-inner {
+      max-width: 1130px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 9px; }
+    .brand h1 {
+      margin: 0;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: 0.03em;
+      color: #291d14;
+      line-height: 1;
+    }
+    .brand span {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .level-strip { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .lvl-stamp {
+      appearance: none;
+      background: #f3ead8;
+      border: 2px solid #cbbba0;
+      border-radius: 7px;
+      padding: 2px 8px;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 0.78rem;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 35px;
+      line-height: 1.05;
+      transition: transform 0.08s, background 0.12s;
+    }
+    .lvl-stamp:hover { transform: translateY(-1px); border-color: var(--wood-border); background: #fffdf8; }
+    .lvl-stamp.active { background: #2c221b; color: #fef3c7; border-color: #2c221b; }
+    .lvl-stamp .st-dots { font-size: 0.56rem; letter-spacing: 1px; color: #d97706; height: 8px; }
+    .lvl-stamp.active .st-dots { color: #facc15; }
+
+    /* Zero-Scroll Main Shell */
+    .workspace {
+      width: 100%;
+      max-width: 1130px;
+      padding: 8px 14px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 868px) minmax(222px, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1060px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); max-width: 896px; }
+    }
+
+    .mission-bar {
+      background: var(--paper);
+      border: 2px solid #cbbba0;
+      border-radius: 10px;
+      padding: 6px 12px;
+      margin-bottom: 7px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mission-copy { flex: 1; min-width: 230px; line-height: 1.2; }
+    .mission-title {
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 1.22rem;
+      font-weight: 700;
+      color: #1f1610;
+      margin-right: 7px;
+    }
+    .mission-goal { font-size: 0.83rem; font-weight: 700; color: #5c4938; }
+
+    .speed-controls { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .small-btn {
+      background: #f3ead8;
+      border: 2px solid #c6b497;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+      white-space: nowrap;
+    }
+    .small-btn:hover { background: #fff; border-color: #8c6d46; }
+    .small-btn.active { background: #d97706; border-color: #b45309; color: #fff; }
+    .small-btn.paused-active { background: #2c221b; border-color: #2c221b; color: #fde68a; }
+
+    /* Sidewalk Frame */
+    .slab-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 868px;
+      aspect-ratio: 880 / 520;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid #8c785c;
+      box-shadow: 0 8px 22px rgba(45, 32, 18, 0.17);
+      background: #eae0cc;
+    }
+    canvas#sidewalk {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .slate-hud {
+      position: absolute;
+      top: 9px;
+      left: 11px;
+      background: rgba(38, 30, 24, 0.84);
+      color: #fef9c3;
+      padding: 4px 11px;
+      border-radius: 8px;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 1.03rem;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .shift-toast {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(38, 30, 24, 0.88);
+      color: #fde68a;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .shift-toast.show { opacity: 1; }
+
+    /* Non-Blocking Top-Center Victory Ribbon (Never covers Anthill, Snacks, or Chalk Crown!) */
+    .victory-card {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      min-width: 310px;
+      max-width: 400px;
+      background: rgba(251, 246, 236, 0.97);
+      border: 3px solid #2c221b;
+      border-radius: 13px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 26px rgba(25, 16, 8, 0.26);
+      display: none;
+      z-index: 5;
+    }
+    .victory-card.visible { display: block; animation: dropIn 0.2s ease-out; }
+    @keyframes dropIn {
+      from { transform: translateX(-50%) translateY(-10px); opacity: 0; }
+      to { transform: translateX(-50%) translateY(0); opacity: 1; }
+    }
+    .vic-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      background: transparent;
+      border: none;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--ink-soft);
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .vic-top { display: flex; align-items: center; gap: 9px; padding-right: 28px; }
+    .vic-stars { font-size: 1.38rem; letter-spacing: 2px; color: #eab308; line-height: 1; }
+    .vic-head {
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 1.32rem;
+      color: #15803d;
+      line-height: 1.05;
+    }
+    .vic-meta { font-size: 0.78rem; font-weight: 800; color: var(--ink); margin: 4px 0 2px; }
+    .vic-coach { font-size: 0.75rem; font-weight: 700; color: #b45309; margin-bottom: 8px; }
+    .vic-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .action-btn {
+      background: #2c221b;
+      color: #fef3c7;
+      border: 2px solid #2c221b;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .action-btn.green { background: #15803d; border-color: #166534; color: #fff; }
+
+    /* Single-Row Compact Wooden Pocket Tray */
+    .pocket-tray {
+      margin-top: 7px;
+      background: linear-gradient(180deg, #edd2ad 0%, #dfb989 100%);
+      border: 2.5px solid var(--wood-border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(55, 36, 16, 0.10);
+    }
+    .tray-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tool-slots { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .tool-card {
+      background: var(--paper);
+      border: 2px solid #b58d59;
+      border-radius: 9px;
+      padding: 4px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      color: var(--ink);
+      white-space: nowrap;
+      transition: transform 0.08s, border-color 0.1s;
+    }
+    .tool-card:hover { transform: translateY(-1px); background: #fff; }
+    .tool-card.active {
+      background: #fffdf7;
+      border-color: #2c221b;
+      box-shadow: 0 0 0 1.5px #2c221b;
+    }
+    .tool-card.empty { opacity: 0.55; }
+    .qty-badge {
+      background: #efe3cd;
+      color: #5c4328;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+    .tool-card.active .qty-badge { background: #2c221b; color: #fef3c7; }
+
+    .tray-controls { display: flex; gap: 4px; align-items: center; }
+    .tray-hint {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #593e22;
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Field Notebook Side Column */
+    .notebook-panel {
+      background: var(--paper);
+      border: 2px solid #cbbba0;
+      border-radius: 12px;
+      padding: 10px 11px;
+      box-shadow: 0 4px 12px rgba(55, 38, 20, 0.06);
+    }
+    .notebook-panel h2 {
+      margin: 0 0 4px;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      font-size: 1.28rem;
+      color: #291d14;
+      border-bottom: 2px dashed #d8cab2;
+      padding-bottom: 3px;
+    }
+    .par-note { font-size: 0.74rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+    table.records { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    table.records th {
+      text-align: left; color: var(--ink-soft); padding: 3px; border-bottom: 1.5px solid #e2d6c1;
+    }
+    table.records td { padding: 4px 3px; border-bottom: 1px solid #efe6d6; font-weight: 700; }
+
+    .post-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1.5px dashed #d8cab2;
+      display: none;
+    }
+    .post-box.visible { display: block; }
+    .post-box input {
+      width: 100%;
+      padding: 5px 8px;
+      border: 2px solid #cbbba0;
+      border-radius: 7px;
+      background: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.78rem;
+      margin-bottom: 5px;
+    }
+
+    /* Tucked Collapsible Trail Code & Cloud Sync Drawer (No Dev Clutter on Main View!) */
+    details.trail-drawer {
+      margin-top: 10px;
+      background: #f5ede0;
+      border: 1.5px solid #d5c5ab;
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 0.75rem;
+    }
+    details.trail-drawer summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink-soft);
+      user-select: none;
+    }
+    .drawer-body { margin-top: 7px; }
+    .drawer-body input {
+      width: 100%;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1.5px solid #bfa988;
+      background: #fffdf9;
+      font-family: monospace;
+      font-size: 0.73rem;
+      color: #1e3a8a;
+      margin-bottom: 6px;
+    }
+
+    dialog {
+      background: var(--paper);
+      color: var(--ink);
+      border: 3px solid #2c221b;
+      border-radius: 14px;
+      max-width: 540px;
+      width: 92%;
+      padding: 16px;
+    }
+    dialog::backdrop { background: rgba(28, 20, 12, 0.5); }
+    dialog pre {
+      background: #231c16;
+      color: #fde68a;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.73rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-notebook">
+    <div class="top-inner">
+      <div class="brand">
+        <h1>CRUMB TRAIL</h1>
+        <span>Sidewalk Ant Puzzle</span>
+      </div>
+      <nav class="level-strip" id="level-strip" aria-label="10 Sidewalk Levels"></nav>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section>
+      <div class="mission-bar">
+        <div class="mission-copy">
+          <span class="mission-title" id="lvl-heading">1. Afternoon Sprinkle</span>
+          <span class="mission-goal" id="lvl-objective"></span>
+        </div>
+        <div class="speed-controls">
+          <button class="small-btn" id="btn-pause" title="Pause / Resume to plan calmly (Space)">Pause [Space]</button>
+          <button class="small-btn active" data-speed="1">1x</button>
+          <button class="small-btn" data-speed="2">2x</button>
+          <button class="small-btn" data-speed="4">4x</button>
+          <button class="small-btn" id="btn-sound" title="Toggle Sound">Sound: On</button>
+          <button class="small-btn" id="btn-share" title="Copy playable solution link">Share Trail</button>
+        </div>
+      </div>
+
+      <div class="slab-wrap">
+        <canvas id="sidewalk" width="880" height="520"></canvas>
+        <div class="slate-hud" id="slate-hud">Crumbs 0/12</div>
+        <div class="shift-toast" id="shift-toast">Colony Shift Reset — Trying Trail Again!</div>
+
+        <div class="victory-card" id="victory-card">
+          <button class="vic-close" id="btn-vic-close" title="Close banner to inspect trail">×</button>
+          <div class="vic-top">
+            <div class="vic-stars" id="vic-stars">★★★</div>
+            <div class="vic-head" id="vic-head">Colony Fed!</div>
+          </div>
+          <div class="vic-meta" id="vic-meta">Solved in 410 ticks with 2 items</div>
+          <div class="vic-coach" id="vic-coach"></div>
+          <div class="vic-actions">
+            <button class="action-btn green" id="btn-next-lvl">Next Slab →</button>
+            <button class="small-btn" id="btn-vic-retry">Retry for ★★★</button>
+            <button class="small-btn" id="btn-vic-share">Copy Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pocket-tray">
+        <div class="tray-main-row">
+          <div class="tool-slots" id="tool-slots"></div>
+          <div class="tray-controls">
+            <button class="small-btn" id="btn-undo" title="Pick up last item (Z)">Undo [Z]</button>
+            <button class="small-btn" id="btn-clear" title="Pick up all items (C)">Clear [C]</button>
+            <button class="action-btn" id="btn-restart" title="Restart colony from Tick 0 (R)">Restart [R]</button>
+          </div>
+        </div>
+        <div class="tray-hint">
+          <span id="active-tool-desc">Sketch chalk right onto the concrete (paused or live). Drag ends to adjust; right-click to pick up.</span>
+          <span id="par-target">★★★ Par: ≤3 items, ≤540t</span>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="notebook-panel">
+        <h2>Record Book</h2>
+        <div class="par-note">Best neighborhood trails. Click <b>Watch</b> to replay.</div>
+
+        <table class="records">
+          <thead><tr><th>Builder</th><th>Time</th><th>Used</th><th></th></tr></thead>
+          <tbody id="lb-tbody"></tbody>
+        </table>
+
+        <div class="post-box" id="post-box">
+          <input id="builder-handle" type="text" maxlength="18" placeholder="Sign your name..." />
+          <div style="display:flex; gap:5px;">
+            <button class="action-btn green" id="btn-post-score" style="flex:1; padding:5px 8px;">Sign Record Book</button>
+          </div>
+        </div>
+
+        <details class="trail-drawer">
+          <summary>Trail URL Code &amp; Cloud Options</summary>
+          <div class="drawer-body">
+            <input id="url-sol-input" type="text" spellcheck="false" placeholder="C:210,200,340,110;H:420,95" />
+            <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px;">
+              <button class="small-btn" id="btn-apply-url" style="flex:1;">Load Code</button>
+              <button class="small-btn" id="btn-ai-solve">AI Finder</button>
+              <button class="small-btn" id="btn-ai-spec">AI Spec</button>
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button class="small-btn" id="btn-verify-gh" style="flex:1;">Publish Global</button>
+              <button class="small-btn" id="btn-sheets-modal">Sheets</button>
+              <button class="small-btn" id="btn-reset-stars" title="Reset saved star stamps">Reset ★</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <script type="application/json" id="ai-telemetry"></script>
+
+  <dialog id="spec-dialog">
+    <h3 style="margin-top:0; font-family:'Patrick Hand',cursive; font-size:1.45rem;">AI URL-Player Specification</h3>
+    <p style="font-size:0.83rem; color:var(--ink-soft);">
+      Navigate to <code>?level=N&amp;sol=...&amp;run=1</code> (add <code>&amp;ai=1</code> or <code>&amp;fast=1</code> for instant title evaluation) and read <code>#ai-telemetry</code>.
+    </p>
+    <pre id="spec-preview" style="max-height:260px;"></pre>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+      <button class="action-btn" id="btn-copy-prompt">Copy Full AI Prompt</button>
+      <button class="small-btn" id="btn-close-spec">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="sheets-dialog">
+    <h3 style="margin-top:0; font-family:'Patrick Hand',cursive; font-size:1.45rem;">Cloud Record Sync (Gist &amp; Google Sheets)</h3>
+    <p style="font-size:0.83rem; color:var(--ink-soft);">
+      Global records stream from our public GitHub Gist (<a id="gist-url" href="#" target="_blank" style="color:var(--chalk-blue);">view Gist</a>). Optionally connect a Google Spreadsheet Web App URL:
+    </p>
+    <input id="sheet-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; padding:7px; border:2px solid #cbbba0; border-radius:8px; margin-bottom:8px;" />
+    <details style="font-size:0.78rem; margin-bottom:10px;">
+      <summary style="cursor:pointer; font-weight:800;">12-line Google Apps Script</summary>
+      <pre>function doGet() {
+  const rows = SpreadsheetApp.getActiveSheet().getDataRange().getValues().slice(1);
+  return ContentService.createTextOutput(JSON.stringify(
+    rows.map(r => ({ level:+r[0], player:r[1], ticks:+r[2], parts:+r[3], sol:r[4] }))
+  )).setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+  SpreadsheetApp.getActiveSheet().appendRow([d.level, d.player, d.ticks, d.parts, d.sol, new Date()]);
+  return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
+}</pre>
+    </details>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="action-btn green" id="btn-save-sheet">Save</button>
+      <button class="small-btn" id="btn-close-sheet">Close</button>
+    </div>
+  </dialog>
+
+  <script src="engine.js"></script>
+  <script src="renderer.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

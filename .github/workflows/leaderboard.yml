@@ -1,0 +1,61 @@
+name: Verify Crumb Trail URL Record
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  verify:
+    if: startsWith(github.event.issue.title, '[RECORD]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Deterministically verify sidewalk URL solution
+        id: check
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const E = require("./engine.js");
+            const body = process.env.ISSUE_BODY || "";
+            const m = body.match(/```json\s*([\s\S]*?)```/);
+            if (!m) { console.error("Missing JSON block"); process.exit(1); }
+            const sub = JSON.parse(m[1]);
+            const res = E.simulate(Number(sub.level), sub.sol, true);
+            if (!res.solved) { console.error("Solution did not complete level:", res); process.exit(1); }
+            const lbPath = "./crumb_leaderboard.json";
+            const lb = JSON.parse(fs.readFileSync(lbPath, "utf8"));
+            const entry = {
+              level: res.level,
+              player: String(sub.player || "ChalkBuilder").slice(0, 18),
+              stars: res.stars,
+              ticks: res.ticks,
+              parts: res.partsCount,
+              sol: res.sol,
+              verifiedAt: new Date().toISOString()
+            };
+            if (!lb.some(x => x.level === entry.level && x.sol === entry.sol)) {
+              lb.push(entry);
+              fs.writeFileSync(lbPath, JSON.stringify(lb, null, 2));
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `summary=Verified Level ${entry.level} (${entry.stars} stars) in ${entry.ticks} ticks (${entry.parts} items)\n`);
+          '
+      - name: Commit updated record book & close issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crumb_leaderboard.json
+          git diff --cached --quiet || (git commit -m "chore(records): ${{ steps.check.outputs.summary }}" && git push)
+          gh label create "verified-record" --color "15803d" --force || true
+          gh issue edit ${{ github.event.issue.number }} --add-label "verified-record"
+          gh issue comment ${{ github.event.issue.number }} --body "★★★ **Deterministically Verified!** ${{ steps.check.outputs.summary }}"
+          gh issue close ${{ github.event.issue.number }}

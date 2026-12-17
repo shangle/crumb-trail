@@ -1,0 +1,92 @@
+[
+  {
+    "level": 1,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 545,
+    "parts": 3,
+    "sol": "C:589,147,592,262;H:564,108;H:294,170",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 2,
+    "player": "ChalkKid",
+    "stars": 3,
+    "ticks": 357,
+    "parts": 3,
+    "sol": "H:340,255;H:565,255;T:385,255,505,255",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 3,
+    "player": "ChalkKid",
+    "stars": 3,
+    "ticks": 308,
+    "parts": 1,
+    "sol": "T:391,304,554,263",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 4,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 605,
+    "parts": 2,
+    "sol": "H:498,349;H:456,166",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 5,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 649,
+    "parts": 4,
+    "sol": "C:513,92,586,166;M:813,438;T:299,215,418,122;T:382,426,452,476",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 6,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 674,
+    "parts": 2,
+    "sol": "C:134,455,297,476;T:440,410,575,322",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 7,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 680,
+    "parts": 3,
+    "sol": "H:330,90;H:485,95;T:510,95,630,135",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 8,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 715,
+    "parts": 4,
+    "sol": "C:751,297,856,158;M:143,444;T:382,316,493,396;T:104,162,111,239",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 9,
+    "player": "ChalkKid",
+    "stars": 2,
+    "ticks": 597,
+    "parts": 2,
+    "sol": "C:137,224,174,415;T:190,140,357,158",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  },
+  {
+    "level": 10,
+    "player": "ChalkKid",
+    "stars": 1,
+    "ticks": 877,
+    "parts": 7,
+    "sol": "C:444,142,541,253;C:227,261,343,282;C:109,284,232,382;H:695,383;M:207,403;M:110,410;T:811,204,753,362",
+    "verifiedAt": "2026-12-16T07:20:00Z"
+  }
+]
