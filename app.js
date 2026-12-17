@@ -22,6 +22,7 @@
   const solInput = document.getElementById('url-sol-input');
   const telemetryScript = document.getElementById('ai-telemetry');
   const pauseBtn = document.getElementById('btn-pause');
+  const playEditBtn = document.getElementById('btn-play-edit');
 
   function setupDpi() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -44,6 +45,8 @@
   let curLevelIdx = 0;
   let curToolCode = 'C';
   let parts = [];
+  let mode = 'build'; // 'build' | 'run'
+  let idleTick = 0;
   let simState = null;
   let simSpeed = 1;
   let isPaused = false;
@@ -144,19 +147,56 @@
     return lastEval;
   }
 
-  function setPaused(val) {
-    isPaused = Boolean(val);
-    pauseBtn.textContent = isPaused ? 'Resume [Space]' : 'Pause [Space]';
-    pauseBtn.classList.toggle('paused-active', isPaused);
+  function updateModeButtons() {
+    if (mode === 'run') {
+      playEditBtn.textContent = '■ Edit [Space]';
+      playEditBtn.classList.remove('green');
+      pauseBtn.disabled = false;
+      pauseBtn.textContent = isPaused ? 'Resume [P]' : 'Pause [P]';
+      pauseBtn.classList.toggle('paused-active', isPaused);
+    } else {
+      playEditBtn.textContent = '▶ Play [Space]';
+      playEditBtn.classList.add('green');
+      pauseBtn.disabled = true;
+      pauseBtn.textContent = 'Pause [P]';
+      pauseBtn.classList.remove('paused-active');
+    }
   }
 
-  function restartColony(instantEnd = false, evaluateForAi = false) {
+  function setPaused(val) {
+    if (mode !== 'run') return;
+    isPaused = Boolean(val);
+    updateModeButtons();
+  }
+
+  function enterBuildMode(evaluateForAi = false) {
     const lv = curLevel();
+    mode = 'build';
+    isPaused = false;
     simState = E.initState(lv, parts);
     wonCurrentRun = false;
     victoryCard.classList.remove('visible');
     slateHud.style.opacity = '1';
     postBox.classList.remove('visible');
+    updateModeButtons();
+    syncUrlBarOnly();
+    if (evaluateForAi) computeAiTelemetry(true);
+  }
+
+  function startRun(instantEnd = false, evaluateForAi = false) {
+    const lv = curLevel();
+    if (parts.length === 0 && !instantEnd && !evaluateForAi) {
+      showToast('Place at least one item on the sidewalk first!');
+      return;
+    }
+    mode = 'run';
+    isPaused = false;
+    simState = E.initState(lv, parts);
+    wonCurrentRun = false;
+    victoryCard.classList.remove('visible');
+    slateHud.style.opacity = '1';
+    postBox.classList.remove('visible');
+    updateModeButtons();
     syncUrlBarOnly();
     if (evaluateForAi || instantEnd) computeAiTelemetry(true);
     if (instantEnd) {
@@ -262,12 +302,12 @@
     renderRecordBook();
   }
 
-  function selectLevel(idx, solStr, fast = false, evaluateForAi = false) {
+  function selectLevel(idx, solStr, autoRun = false, fast = false, evaluateForAi = false) {
     stopAiSolver();
-    setPaused(false);
     curLevelIdx = Math.max(0, Math.min(E.LEVELS.length - 1, Number(idx) || 0));
     parts = E.parseSol(solStr || '', curLevel());
-    restartColony(fast, evaluateForAi);
+    if (autoRun && parts.length > 0) startRun(fast, evaluateForAi);
+    else enterBuildMode(evaluateForAi);
   }
 
   // =========================================================================
@@ -314,6 +354,7 @@
 
   canvas.addEventListener('contextmenu', e => {
     e.preventDefault();
+    if (mode === 'run') enterBuildMode(false);
     const [x, y] = getCoords(e);
     removeNearestPart(x, y);
   });
@@ -321,6 +362,7 @@
   canvas.addEventListener('pointerdown', e => {
     if (e.button === 2) return;
     stopAiSolver();
+    if (mode === 'run') enterBuildMode(false);
     const [x, y] = getCoords(e);
     if (e.shiftKey) { removeNearestPart(x, y); return; }
 
@@ -427,14 +469,20 @@
   });
 
   // =========================================================================
-  // Controls: Pause (Space), Speed (1x/2x/4x), Restart (R)
+  // Controls: Play/Edit (Space), Pause (P), Speed (1x/2x/4x), Restart (R)
   // =========================================================================
+  playEditBtn.onclick = () => {
+    stopAiSolver();
+    if (mode === 'run') enterBuildMode(false);
+    else startRun(false, false);
+  };
+
   pauseBtn.onclick = () => setPaused(!isPaused);
 
   document.querySelectorAll('[data-speed]').forEach(btn => {
     btn.onclick = () => {
       simSpeed = Number(btn.dataset.speed) || 1;
-      setPaused(false);
+      if (mode === 'run') setPaused(false);
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b === btn));
     };
   });
@@ -446,6 +494,7 @@
 
   document.getElementById('btn-undo').onclick = () => {
     stopAiSolver();
+    if (mode === 'run') enterBuildMode(false);
     parts.pop();
     injectLiveProps();
     syncUrlBarOnly();
@@ -453,16 +502,15 @@
   document.getElementById('btn-clear').onclick = () => {
     stopAiSolver();
     parts = [];
-    restartColony(false, false);
+    enterBuildMode(false);
   };
   document.getElementById('btn-restart').onclick = () => {
     stopAiSolver();
-    setPaused(false);
-    restartColony(false, false);
+    if (parts.length > 0) startRun(false, false);
+    else enterBuildMode(false);
   };
   document.getElementById('btn-vic-retry').onclick = () => {
-    setPaused(false);
-    restartColony(false, false);
+    startRun(false, false);
   };
   document.getElementById('btn-vic-close').onclick = () => {
     victoryCard.classList.remove('visible');
@@ -489,32 +537,38 @@
 
   document.getElementById('btn-apply-url').onclick = () => {
     stopAiSolver();
-    setPaused(false);
     parts = E.parseSol(solInput.value, curLevel());
-    restartColony(false, true);
+    startRun(false, true);
   };
   solInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { setPaused(false); parts = E.parseSol(solInput.value, curLevel()); restartColony(false, true); }
+    if (e.key === 'Enter') { stopAiSolver(); parts = E.parseSol(solInput.value, curLevel()); startRun(false, true); }
   });
 
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     if (e.code === 'Space') {
       e.preventDefault();
+      stopAiSolver();
+      if (mode === 'run') enterBuildMode(false);
+      else startRun(false, false);
+    } else if (e.key.toLowerCase() === 'p') {
+      e.preventDefault();
       setPaused(!isPaused);
     } else if (e.key.toLowerCase() === 'r') {
       e.preventDefault();
-      setPaused(false);
-      restartColony(false, false);
+      stopAiSolver();
+      if (parts.length > 0) startRun(false, false);
+      else enterBuildMode(false);
     } else if (['1', '2', '3', '4'].includes(e.key)) {
       const t = E.TOOLS[Number(e.key) - 1];
       if (t && (curLevel().supply[t.code] || 0) > 0) { curToolCode = t.code; renderChrome(); }
     } else if (e.key.toLowerCase() === 'z') {
+      if (mode === 'run') enterBuildMode(false);
       parts.pop(); injectLiveProps(); syncUrlBarOnly();
     } else if (e.key.toLowerCase() === 'c') {
-      parts = []; restartColony(false, false);
+      parts = []; enterBuildMode(false);
     } else if (e.key.toLowerCase() === 'f') {
-      setPaused(false);
+      if (mode === 'run') setPaused(false);
       simSpeed = simSpeed === 1 ? 2 : (simSpeed === 2 ? 4 : 1);
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === simSpeed));
     }
@@ -545,7 +599,7 @@
       slateHud.textContent = `AI URL Finder (Gen ${gen}) · dist ${best.res.closestDist}`;
       if (best.res.solved || gen >= 36) {
         stopAiSolver();
-        restartColony(false, true);
+        startRun(false, true);
       }
     }, 95);
   };
@@ -622,9 +676,8 @@
       `;
       tr.querySelector('.watch-btn').onclick = () => {
         stopAiSolver();
-        setPaused(false);
         parts = E.parseSol(r.sol, curLevel());
-        restartColony(false, false);
+        startRun(false, false);
       };
       tbody.appendChild(tr);
     });
@@ -697,29 +750,34 @@
   // 60fps Main Animation & Audio Foley Loop
   // =========================================================================
   function loop() {
+    idleTick++;
     const lv = curLevel();
     if (simState && !aiTimer) {
-      const steps = (simState.solved || isPaused) ? 0 : simSpeed;
-      for (let s = 0; s < steps; s++) {
-        if (!simState.solved) {
-          E.step(simState, lv);
-          for (const ev of simState.events) {
-            if (ev === 'crumb') A.playCrumbPluck();
-            else if (ev === 'sip' && Math.random() < 0.35) A.playHoneyBloop();
-            else if (ev === 'splash' && Math.random() < 0.45) A.playWaterSplash();
-          }
-          if (simState.solved) {
-            triggerVictory(simState);
-            break;
+      if (mode === 'run') {
+        const steps = (simState.solved || isPaused) ? 0 : simSpeed;
+        for (let s = 0; s < steps; s++) {
+          if (!simState.solved) {
+            E.step(simState, lv);
+            for (const ev of simState.events) {
+              if (ev === 'crumb') A.playCrumbPluck();
+              else if (ev === 'sip' && Math.random() < 0.35) A.playHoneyBloop();
+              else if (ev === 'splash' && Math.random() < 0.45) A.playWaterSplash();
+            }
+            if (simState.solved) {
+              triggerVictory(simState);
+              break;
+            }
           }
         }
-      }
-      if (isPaused && !simState.solved) {
-        slateHud.textContent = `PAUSED · ${simState.statusText} · ${simState.tick}t (3★ ≤${lv.parTicks}t)`;
+        if (isPaused && !simState.solved) {
+          slateHud.textContent = `PAUSED · ${simState.statusText} · ${simState.tick}t (3★ ≤${lv.parTicks}t)`;
+        } else {
+          slateHud.textContent = simState.solved
+            ? `${simState.statusText} · Cleared in ${simState.tick}t!`
+            : `${simState.statusText} · ${simState.tick}t (3★ ≤${lv.parTicks}t)`;
+        }
       } else {
-        slateHud.textContent = simState.solved
-          ? `${simState.statusText} · Cleared in ${simState.tick}t!`
-          : `${simState.statusText} · ${simState.tick}t (3★ ≤${lv.parTicks}t)`;
+        slateHud.textContent = `BUILD · ${parts.length} placed · Press ▶ Play [Space]`;
       }
     }
 
@@ -742,7 +800,7 @@
       }
     }
 
-    R.render(ctx, E.W, E.H, lv, simState, parts, { previewLine, dustMotes, hoverHandle, dragGuide });
+    R.render(ctx, E.W, E.H, lv, simState, parts, { previewLine, dustMotes, hoverHandle, dragGuide, mode, idleTick });
     requestAnimationFrame(loop);
   }
 
@@ -751,7 +809,7 @@
     getTelemetry: () => computeAiTelemetry(true),
     trySol: (solStr, fast = true) => {
       parts = E.parseSol(solStr, curLevel());
-      restartColony(fast, true);
+      startRun(fast, true);
       return lastEval;
     },
     autoSolve: (gens = 30) => {
@@ -759,7 +817,7 @@
       let pop = null;
       for (let g = 0; g < gens; g++) pop = E.aiSolveStepGen(curLevelIdx, pop, rng);
       parts = pop[0].pts;
-      restartColony(true, true);
+      startRun(true, true);
       return pop[0].res;
     }
   };
@@ -768,9 +826,10 @@
   const initLvlIdx = Math.max(1, Number(qs.get('level') || 1)) - 1;
   const initSol = qs.get('sol') || '';
   const isFast = qs.get('fast') === '1';
+  const shouldRun = Boolean(initSol) || qs.get('run') === '1' || isFast;
   const isAiUrl = Boolean(initSol) || qs.get('ai') === '1' || isFast;
 
   fetchAllRecords();
-  selectLevel(initLvlIdx, initSol, isFast, isAiUrl);
+  selectLevel(initLvlIdx, initSol, shouldRun, isFast, isAiUrl);
   requestAnimationFrame(loop);
 })();

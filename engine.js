@@ -374,6 +374,8 @@
         y: nest.y + (st.rng() - 0.5) * 8,
         vx: Math.cos(ang) * 2.0,
         vy: Math.sin(ang) * 2.0,
+        heading: ang,
+        wander: 0,
         nestIdx: ni,
         carrying: -1,
         crumbColor: '#fb7185',
@@ -451,9 +453,12 @@
       const gx = clamp((a.x / 10) | 0, 1, PW - 2);
       const gy = clamp((a.y / 10) | 0, 1, PH - 2);
 
-      // Natural antennae wander
-      a.vx += (st.rng() - 0.5) * 0.25;
-      a.vy += (st.rng() - 0.5) * 0.25;
+      // Smooth correlated antennae wander (curves organically instead of twitchy jitter)
+      a.wander = a.wander * 0.88 + (st.rng() - 0.5) * 0.32;
+      const curSp = hypot(a.vx, a.vy) || 1;
+      const nxW = a.vx / curSp, nyW = a.vy / curSp;
+      a.vx += -nyW * a.wander * 0.14;
+      a.vy += nxW * a.wander * 0.14;
 
       if (a.carrying >= 0) {
         // Returning home with a crumb!
@@ -734,6 +739,11 @@
       // Sidewalk turf borders
       if (a.x < 20 || a.x > W - 20) { a.vx = -a.vx; a.x = clamp(a.x, 20, W - 20); }
       if (a.y < 42 || a.y > H - 42) { a.vy = -a.vy; a.y = clamp(a.y, 42, H - 42); }
+
+      // Smooth heading interpolation so ant bodies turn silkily without frame-to-frame snapping
+      const targetHeading = Math.atan2(a.vy, a.vx);
+      const hDiff = ((targetHeading - a.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      a.heading += hDiff * 0.24;
     }
 
     // 5. Step Rolling Berries / Jellybeans (can roll along Chalk gutters AND across Popsicle Bridges!)

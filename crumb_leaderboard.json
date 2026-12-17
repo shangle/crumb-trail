@@ -3,7 +3,7 @@
     "level": 1,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 545,
+    "ticks": 585,
     "parts": 3,
     "sol": "C:589,147,592,262;H:564,108;H:294,170",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -12,7 +12,7 @@
     "level": 2,
     "player": "ChalkKid",
     "stars": 3,
-    "ticks": 357,
+    "ticks": 356,
     "parts": 3,
     "sol": "H:340,255;H:565,255;T:385,255,505,255",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -21,7 +21,7 @@
     "level": 3,
     "player": "ChalkKid",
     "stars": 3,
-    "ticks": 308,
+    "ticks": 352,
     "parts": 1,
     "sol": "T:391,304,554,263",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -30,7 +30,7 @@
     "level": 4,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 606,
+    "ticks": 632,
     "parts": 2,
     "sol": "H:498,349;H:456,166",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -39,7 +39,7 @@
     "level": 5,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 651,
+    "ticks": 668,
     "parts": 4,
     "sol": "C:513,92,586,166;M:813,438;T:299,215,418,122;T:382,426,452,476",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -48,7 +48,7 @@
     "level": 6,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 662,
+    "ticks": 698,
     "parts": 2,
     "sol": "C:134,455,297,476;T:440,410,575,322",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -57,7 +57,7 @@
     "level": 7,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 673,
+    "ticks": 727,
     "parts": 3,
     "sol": "H:330,90;H:485,95;T:510,95,630,135",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -66,16 +66,16 @@
     "level": 8,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 715,
-    "parts": 4,
-    "sol": "C:751,297,856,158;M:143,444;T:382,316,493,396;T:104,162,111,239",
+    "ticks": 923,
+    "parts": 5,
+    "sol": "C:787,234,736,67;C:821,443,856,264;H:143,192;M:242,378;T:451,146,586,95",
     "verifiedAt": "2026-12-16T07:20:00Z"
   },
   {
     "level": 9,
     "player": "ChalkKid",
     "stars": 2,
-    "ticks": 576,
+    "ticks": 556,
     "parts": 2,
     "sol": "C:137,224,174,415;T:190,140,357,158",
     "verifiedAt": "2026-12-16T07:20:00Z"
@@ -83,10 +83,10 @@
   {
     "level": 10,
     "player": "ChalkKid",
-    "stars": 1,
-    "ticks": 893,
-    "parts": 7,
-    "sol": "C:444,142,541,253;C:227,261,343,282;C:109,284,232,382;H:695,383;M:207,403;M:110,410;T:811,204,753,362",
+    "stars": 2,
+    "ticks": 960,
+    "parts": 4,
+    "sol": "C:383,406,459,447;T:255,193,331,253;T:744,216,825,319;T:485,114,632,124",
     "verifiedAt": "2026-12-16T07:20:00Z"
   }
 ]
